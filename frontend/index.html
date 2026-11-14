@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Data quality, pipeline runs, and quarantine management">
+    <title>YottaFlex Data Quality</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="/js/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#overview" data-view="overview"><span class="brand-mark">Y</span><span>YottaFlex <small>DATA QUALITY</small></span></a>
+      <div id="api-status" class="api-status" role="status" aria-live="polite">Checking API…</div>
+    </header>
+    <div class="shell">
+      <nav class="sidebar" aria-label="Main navigation">
+        <p class="nav-label">WORKSPACE</p>
+        <button class="nav-item active" data-view="overview">Overview</button>
+        <button class="nav-item" data-view="datasets">Datasets</button>
+        <button class="nav-item" data-view="schemas">Schemas</button>
+        <button class="nav-item" data-view="rules">Rules</button>
+        <button class="nav-item" data-view="versions">Rule versions</button>
+        <p class="nav-label">PIPELINES</p>
+        <button class="nav-item" data-view="upload">CSV upload</button>
+        <button class="nav-item" data-view="execute">Pipeline execution</button>
+        <button class="nav-item" data-view="run-status">Run status</button>
+        <button class="nav-item" data-view="history">Run history</button>
+        <button class="nav-item" data-view="reports">Quality reports</button>
+        <button class="nav-item" data-view="quarantine">Quarantine</button>
+      </nav>
+      <main class="content">
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <section class="view active" id="view-overview">
+          <div class="page-heading"><div><p class="eyebrow">WORKSPACE</p><h1>Overview</h1><p>Current dataset quality and pipeline activity.</p></div><button class="button secondary" id="refresh-overview">Refresh</button></div>
+          <div id="overview-cards" class="metric-grid"></div>
+          <div class="panel"><div class="panel-heading"><h2>Recent runs</h2><button class="text-button" data-view="history">View history</button></div><div id="recent-runs" class="table-wrap"></div></div>
+          <div class="panel"><h2>Severity breakdown</h2><div id="severity-summary" class="severity-grid"></div></div>
+        </section>
+
+        <section class="view" id="view-datasets">
+          <div class="page-heading"><div><p class="eyebrow">CATALOG</p><h1>Datasets</h1><p>Create and inspect dataset identities.</p></div></div>
+          <div class="panel"><h2>Create dataset</h2><form id="dataset-form" class="form-grid">
+            <label>Dataset name<input name="name" required maxlength="200"></label><label>Description<input name="description" maxlength="2000"></label>
+            <button class="button" type="submit">Create dataset</button>
+          </form></div>
+          <div class="panel"><div class="panel-heading"><h2>Dataset catalog</h2><button class="button secondary" id="refresh-datasets">Refresh</button></div><div id="dataset-list" class="table-wrap"></div></div>
+        </section>
+
+        <section class="view" id="view-schemas">
+          <div class="page-heading"><div><p class="eyebrow">CATALOG</p><h1>Schema management</h1><p>Define and activate immutable schema versions.</p></div></div>
+          <div class="panel"><h2>Create schema version</h2><form id="schema-form" class="form-grid">
+            <label>Dataset<select name="dataset_id" class="dataset-select" required></select></label>
+            <label class="wide">Schema document (JSON)<textarea name="schema" rows="12" required spellcheck="false">{
+  "format_version": 1,
+  "columns": [
+    {"name": "id", "type": "integer", "required": true, "nullable": false}
+  ],
+  "primary_key": ["id"],
+  "business_keys": []
+}</textarea></label>
+            <button class="button" type="submit">Create and activate</button>
+          </form></div>
+          <div class="panel"><div class="panel-heading"><h2>Schema versions</h2><button class="button secondary" id="refresh-schemas">Refresh</button></div><div id="schema-list" class="table-wrap"></div></div>
+        </section>
+
+        <section class="view" id="view-rules">
+          <div class="page-heading"><div><p class="eyebrow">QUALITY CONTROLS</p><h1>Rule management</h1><p>Create rules and validate configuration against the active dataset schema.</p></div></div>
+          <div class="panel"><h2>Create rule and first version</h2><form id="rule-form" class="form-grid">
+            <label>Dataset<select name="dataset_id" class="dataset-select" required></select></label>
+            <label>Rule name<input name="name" required></label>
+            <label>Rule type<select name="rule_type" required><option>completeness</option><option>uniqueness</option><option>referential_integrity</option><option>range</option><option>freshness</option><option>custom</option></select></label>
+            <label>Severity<select name="severity"><option>error</option><option>warning</option><option>info</option></select></label>
+            <label>Reference dataset (optional)<select name="reference_dataset_id" class="dataset-select"><option value="">None</option></select></label>
+            <label class="check-label"><input name="enabled" type="checkbox" checked> Enabled</label>
+            <label class="check-label"><input name="blocks_record" type="checkbox"> Blocks record</label>
+            <label class="wide">Configuration (JSON)<textarea name="configuration" rows="10" required spellcheck="false">{"columns": ["id"], "null_policy": "reject"}</textarea></label>
+            <button class="button" type="submit">Create rule</button>
+          </form></div>
+          <div class="panel"><div class="panel-heading"><h2>Rules by dataset</h2><button class="button secondary" id="refresh-rules">Refresh</button></div><label class="inline-label">Dataset<select class="dataset-select" id="rules-filter"></select></label><div id="rule-list" class="table-wrap"></div></div>
+        </section>
+
+        <section class="view" id="view-versions">
+          <div class="page-heading"><div><p class="eyebrow">QUALITY CONTROLS</p><h1>Rule versions</h1><p>Inspect active and historical immutable rule configurations.</p></div></div>
+          <div class="panel"><h2>Create a new version</h2><form id="rule-version-form" class="form-grid">
+            <label>Rule<select name="rule_id" id="version-form-rule" required></select></label>
+            <label>Severity<select name="severity"><option>error</option><option>warning</option><option>info</option></select></label>
+            <label>Reference dataset (optional)<select name="reference_dataset_id" class="dataset-select"><option value="">None</option></select></label>
+            <label class="check-label"><input name="enabled" type="checkbox" checked> Enabled</label>
+            <label class="check-label"><input name="blocks_record" type="checkbox"> Blocks record</label>
+            <label class="wide">Configuration (JSON)<textarea name="configuration" rows="8" required spellcheck="false">{"columns": ["id"], "null_policy": "reject"}</textarea></label>
+            <button class="button" type="submit">Create and activate version</button>
+          </form></div>
+          <div class="panel"><label class="inline-label">Rule<select id="version-rule"></select></label><div id="version-list" class="table-wrap"></div></div>
+        </section>
+
+        <section class="view" id="view-upload">
+          <div class="page-heading"><div><p class="eyebrow">INGESTION</p><h1>CSV upload</h1><p>Upload a UTF-8 CSV and start a schema-aware pipeline run.</p></div></div>
+          <div class="panel"><form id="upload-form" class="form-grid">
+            <label>Dataset<select name="dataset_id" class="dataset-select" required></select></label>
+            <label>CSV file<input name="file" type="file" accept=".csv,text/csv" required></label>
+            <label>Idempotency key (optional)<input name="idempotency_key" maxlength="200"></label>
+            <button class="button" type="submit">Upload and run</button>
+          </form></div>
+          <div id="upload-result" class="panel result-panel" hidden></div>
+        </section>
+
+        <section class="view" id="view-execute">
+          <div class="page-heading"><div><p class="eyebrow">PIPELINES</p><h1>Pipeline execution</h1><p>Submit one or more dataset inputs as a durable run.</p></div></div>
+          <div class="panel"><form id="run-form" class="form-grid">
+            <label>Idempotency key (optional)<input name="idempotency_key" maxlength="200"></label>
+            <label class="wide">Run request (JSON)<textarea name="request" rows="14" required spellcheck="false">{
+  "datasets": [
+    {
+      "dataset_id": "replace-with-dataset-id",
+      "source_files": [
+        {
+          "name": "records.json",
+          "records": [
+            {"payload": {"id": 1}}
+          ]
+        }
+      ]
+    }
+  ]
+}</textarea></label>
+            <button class="button" type="submit">Start pipeline run</button>
+          </form></div>
+          <div id="run-submit-result" class="panel result-panel" hidden></div>
+        </section>
+
+        <section class="view" id="view-run-status">
+          <div class="page-heading"><div><p class="eyebrow">PIPELINES</p><h1>Run status</h1><p>Poll persisted progress or cancel an active run.</p></div></div>
+          <div class="panel"><form id="status-form" class="inline-form"><label>Run ID<input name="run_id" required></label><button class="button" type="submit">Check status</button><button class="button danger" id="cancel-run" type="button">Cancel run</button></form><div id="status-result"></div></div>
+        </section>
+
+        <section class="view" id="view-history">
+          <div class="page-heading"><div><p class="eyebrow">PIPELINES</p><h1>Run history</h1><p>Browse recent outcomes, including failed and cancelled runs.</p></div><button class="button secondary" id="refresh-history">Refresh</button></div>
+          <div class="panel"><div id="run-history" class="table-wrap"></div></div>
+        </section>
+
+        <section class="view" id="view-reports">
+          <div class="page-heading"><div><p class="eyebrow">QUALITY</p><h1>Quality reports</h1><p>Review immutable run metrics and dataset quality trends.</p></div></div>
+          <div class="panel"><div class="form-grid">
+            <label>Run<select id="report-run"></select></label><button class="button" id="load-run-report" type="button">Load run report</button>
+            <label>Dataset<select id="report-dataset" class="dataset-select"></select></label><button class="button secondary" id="load-dataset-report" type="button">Load dataset summary</button>
+          </div></div><div id="report-output"></div>
+        </section>
+
+        <section class="view" id="view-quarantine">
+          <div class="page-heading"><div><p class="eyebrow">QUALITY</p><h1>Quarantine</h1><p>Inspect rejected records and all recorded findings.</p></div></div>
+          <div class="panel"><form id="quarantine-form" class="inline-form"><label>Run ID<input name="run_id" required></label><button class="button" type="submit">Load quarantined records</button></form><div id="quarantine-list" class="table-wrap"></div><pre id="quarantine-detail" class="code-block" hidden></pre></div>
+          <div class="panel"><form id="dataset-quarantine-form" class="inline-form"><label>Dataset<select name="dataset_id" class="dataset-select" required></select></label><button class="button secondary" type="submit">Load dataset quarantine</button></form><div id="dataset-quarantine-list" class="table-wrap"></div></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

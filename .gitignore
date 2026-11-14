@@ -1,0 +1,31 @@
+# Python environments and cache files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local configuration and logs
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+*.temp
+*.part
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+.coverage
+
+# Uploaded, temporary, and generated data
+data/uploads/*
+data/temporary/*
+data/outputs/*
+data/samples/*
+!data/uploads/.gitkeep
+!data/temporary/.gitkeep
+!data/outputs/.gitkeep
+!data/samples/.gitkeep
