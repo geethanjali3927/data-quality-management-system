@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.py[cod]
+.venv/
+data/auditor.db
+data/uploads/*
+!data/uploads/.gitkeep
+data/references/*
+!data/references/.gitkeep
+.streamlit/secrets.toml

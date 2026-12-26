@@ -1,0 +1,19 @@
+:root {
+  --navy: #071827;
+  --navy-2: #0d2537;
+  --teal: #20b8a6;
+  --text: #e8f1f5;
+  --muted: #98adb7;
+}
+.stApp { background: linear-gradient(135deg, #071827 0%, #0b1f2d 100%); color: var(--text); }
+.app-header { border-left: 4px solid var(--teal); padding: 8px 18px; margin-bottom: 20px; }
+.app-header h1 { margin: 0; font-size: 2rem; }
+.app-header p { color: var(--muted); margin: 4px 0 0 0; }
+[data-testid="stMetric"] {
+  background: rgba(13, 37, 55, 0.92);
+  border: 1px solid rgba(32, 184, 166, 0.22);
+  border-radius: 12px;
+  padding: 16px;
+}
+div[data-testid="stSidebar"] { background: #091b29; }
+.stButton > button { border-radius: 8px; }
